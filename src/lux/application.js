@@ -17,6 +17,11 @@ export default {
         icon: 'list',
         title: i18n.getMessage('Incidents'),
         action: {type: 'navigate', path: '/incidents'}
+      },
+      {
+        icon: 'document-outline',
+        title: i18n.getMessage('Contracts'),
+        action: {type: 'navigate', path: '/contracts'}
       }
     ];
 

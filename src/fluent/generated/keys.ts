@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_aix_color_swatch'
                         id: '4f55bd1201ca0fcd6ae2f8146acd5678'
                     }
+                    'aiux-experience-page-rel|x-2355733-demo-app-demo-app-contracts-page': {
+                        table: 'sys_aix_experience_page_rel'
+                        id: 'e837b6d14b8c778b85bddadcdae9e289'
+                    }
                     'aiux-experience-page-rel|x-2355733-demo-app-demo-app-home-page': {
                         table: 'sys_aix_experience_page_rel'
                         id: 'cb3f5b86fd51a6dceaed506c72c8c749'
@@ -37,6 +41,10 @@ declare global {
                         table: 'sys_aix_widget'
                         id: '69fe9efaf11b5e691254651b82c6e027'
                     }
+                    'aiux-page-widget|x-2355733-demo-app-demo-app-contracts-page': {
+                        table: 'sys_aix_widget'
+                        id: '1734b7a1df6ca729880c845657f75562'
+                    }
                     'aiux-page-widget|x-2355733-demo-app-demo-app-home-page': {
                         table: 'sys_aix_widget'
                         id: 'b0fe46aa85056d92dbc7a472d29d1bed'
@@ -44,6 +52,10 @@ declare global {
                     'aiux-page-widget|x-2355733-demo-app-demo-app-incidents-page': {
                         table: 'sys_aix_widget'
                         id: 'dfbc6883fd9d2f1753300058dbc3be2a'
+                    }
+                    'aiux-page|x-2355733-demo-app-demo-app-contracts-page': {
+                        table: 'sys_aix_page'
+                        id: '69a1b996dc86003c18c9691b6c4a95a4'
                     }
                     'aiux-page|x-2355733-demo-app-demo-app-home-page': {
                         table: 'sys_aix_page'
