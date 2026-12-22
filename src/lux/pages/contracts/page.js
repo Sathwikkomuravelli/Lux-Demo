@@ -1,4 +1,4 @@
-import {html, css, isServer} from 'lit';
+import {html, css, isServer, nothing} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {
   AIUXElement,
@@ -6,29 +6,11 @@ import {
 } from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import '@servicenow/aiux-components-tabs';
+import '@servicenow/aiux-components-empty-state-content';
 import {setDocumentTitle} from '../../utils/document-title.js';
+import {CONTRACT, PRODUCTS} from '../../utils/mock-contract-data.js';
 
 const {global, title} = decorators;
-
-const CONTRACT = Object.freeze({
-  number: 'CON-2048-ACM',
-  accountName: 'Northstar Analytics',
-  accountNumber: 'ACCT-100024',
-  termYears: 3,
-  currency: 'USD',
-  currentYearCommitment: 1_200_000,
-  totalCommitment: 3_600_000,
-  consumedToDate: 528_240,
-  consumptionPercent: 44.02,
-  remainingSpend: 671_760,
-  forecastPercent: 60,
-  forecastSpend: 720_000,
-  forecastRemaining: 480_000,
-  projectedOverages: 0,
-  periodStart: '2026-04-01T00:00:00Z',
-  periodEnd: '2027-03-31T23:59:59Z',
-  updatedAt: '2026-12-18T11:47:00Z'
-});
 
 @customElement('x-2355733-demo-app-demo-app-contracts-page')
 @title('Contracts')
@@ -68,15 +50,23 @@ export default class ContractsPage extends AIUXElement {
       height: 0.75rem;
     }
 
+    @media (any-pointer: coarse) {
+      .product-control {
+        min-height: 48px;
+      }
+    }
+
     .export-button:focus-visible,
-    .support-link:focus-visible {
+    .support-link:focus-visible,
+    .account-link:focus-visible {
       outline: 2px solid currentColor;
       outline-offset: 2px;
     }
 
     @media (any-pointer: coarse) {
       .export-button,
-      .support-link {
+      .support-link,
+      .account-link {
         min-width: 48px;
         min-height: 48px;
       }
@@ -157,8 +147,17 @@ export default class ContractsPage extends AIUXElement {
 
   @state() _exportStatus = '';
   @state() _activeConsumption = 'consumption';
+  @state() _activeContractTab = 'overview';
+  @state() _productSearch = '';
+  @state() _productPricingGroup = 'all';
+  @state() _productMeterType = 'all';
+  @state() _productSort = 'name-asc';
 
   _formatters = null;
+
+  static async loader(ctx) {
+    return {basePath: ctx.basePath};
+  }
 
   firstUpdated() {
     setDocumentTitle(i18n.getMessage('Contract overview'));
@@ -185,6 +184,16 @@ export default class ContractsPage extends AIUXElement {
         style: 'currency',
         currency: CONTRACT.currency,
         maximumFractionDigits: 0
+      }),
+      productMoney: new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: CONTRACT.currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }),
+      productCollator: new Intl.Collator(locale, {
+        numeric: true,
+        sensitivity: 'base'
       }),
       percent: new Intl.NumberFormat(locale, {
         style: 'percent',
@@ -242,6 +251,26 @@ export default class ContractsPage extends AIUXElement {
 
   _handleConsumptionTabChange = event => {
     this._activeConsumption = event.detail.id;
+  };
+
+  _handleContractTabChange = event => {
+    this._activeContractTab = event.detail.id;
+  };
+
+  _handleProductSearch = event => {
+    this._productSearch = event.currentTarget.value;
+  };
+
+  _handleProductPricingGroupChange = event => {
+    this._productPricingGroup = event.currentTarget.value;
+  };
+
+  _handleProductMeterTypeChange = event => {
+    this._productMeterType = event.currentTarget.value;
+  };
+
+  _handleProductSortChange = event => {
+    this._productSort = event.currentTarget.value;
   };
 
   _renderConsumptionView({forecast, formatters}) {
@@ -342,6 +371,7 @@ export default class ContractsPage extends AIUXElement {
   }
 
   _renderOverview(formatters, periodLabel) {
+    const accountHref = `${this.loaderData?.basePath ?? ''}/accounts`;
     const consumptionPercent = formatters.percent.format(
       CONTRACT.consumptionPercent / 100
     );
@@ -415,7 +445,12 @@ export default class ContractsPage extends AIUXElement {
                     ${i18n.getMessage('Account')}
                   </dt>
                   <dd class="break-words font-medium text-text-primary">
-                    ${CONTRACT.accountName}
+                    <a
+                      class="account-link aiux-link aiux-link-primary underline"
+                      href=${accountHref}
+                    >
+                      ${CONTRACT.accountName}
+                    </a>
                   </dd>
 
                   <dt class="break-words text-text-secondary">
@@ -580,7 +615,12 @@ export default class ContractsPage extends AIUXElement {
                 <tbody>
                   <tr>
                     <td class="break-words font-medium text-text-primary">
-                      ${CONTRACT.accountName}
+                      <a
+                        class="account-link aiux-link aiux-link-primary underline"
+                        href=${accountHref}
+                      >
+                        ${CONTRACT.accountName}
+                      </a>
                     </td>
                     <td class="whitespace-nowrap text-sm text-text-secondary">
                       ${CONTRACT.accountNumber}
@@ -609,6 +649,230 @@ export default class ContractsPage extends AIUXElement {
             <p class="mt-2 text-sm text-text-secondary" role="status" aria-live="polite">
               ${this._exportStatus}
             </p>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  _renderProducts(formatters) {
+    const locale = formatters.locale;
+    const query = this._productSearch.trim().normalize('NFC').toLocaleLowerCase(locale);
+    const sortDirection = this._productSort === 'name-desc' ? -1 : 1;
+    const products = PRODUCTS.filter(product => {
+      const matchesQuery =
+        !query ||
+        [product.name, product.code].some(value =>
+          value.normalize('NFC').toLocaleLowerCase(locale).includes(query)
+        );
+      const matchesPricingGroup =
+        this._productPricingGroup === 'all' ||
+        product.pricingGroup === this._productPricingGroup;
+      const matchesMeterType =
+        this._productMeterType === 'all' ||
+        product.meterType === this._productMeterType;
+
+      return matchesQuery && matchesPricingGroup && matchesMeterType;
+    }).sort(
+      (left, right) =>
+        sortDirection *
+        formatters.productCollator.compare(left.name, right.name)
+    );
+    const productCount =
+      products.length === 1
+        ? i18n.getMessage('1 product')
+        : i18n.getMessage('{0} products', [String(products.length)]);
+
+    return html`
+      <div class="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
+        <section
+          class="aiux-card contract-panel bg-base-100 shadow-sm"
+          aria-label=${i18n.getMessage('Product catalog')}
+        >
+          <div class="aiux-card-body min-w-0 p-4 sm:p-5">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="min-w-0 sm:col-span-2 lg:col-span-4">
+                <span class="sr-only">
+                  ${i18n.getMessage('Search catalog by product name or code')}
+                </span>
+                <input
+                  class="product-control aiux-input w-full"
+                  type="search"
+                  placeholder=${i18n.getMessage(
+                    'Search catalog by product name or code'
+                  )}
+                  .value=${this._productSearch}
+                  @input=${this._handleProductSearch}
+                />
+              </label>
+
+              <label class="flex min-w-0 flex-col gap-1">
+                <span class="text-sm text-text-secondary">
+                  ${i18n.getMessage('Pricing group')}
+                </span>
+                <select
+                  class="product-control aiux-select"
+                  .value=${this._productPricingGroup}
+                  @change=${this._handleProductPricingGroupChange}
+                >
+                  <option value="all">
+                    ${i18n.getMessage('All pricing groups')}
+                  </option>
+                  <option value="Cloud Infrastructure">
+                    ${i18n.getMessage('Cloud Infrastructure')}
+                  </option>
+                </select>
+              </label>
+
+              <label class="flex min-w-0 flex-col gap-1">
+                <span class="text-sm text-text-secondary">
+                  ${i18n.getMessage('Meter type')}
+                </span>
+                <select
+                  class="product-control aiux-select"
+                  .value=${this._productMeterType}
+                  @change=${this._handleProductMeterTypeChange}
+                >
+                  <option value="all">
+                    ${i18n.getMessage('All meter types')}
+                  </option>
+                  <option value="-">${i18n.getMessage('Not applicable')}</option>
+                </select>
+              </label>
+
+              <label class="flex min-w-0 flex-col gap-1 sm:col-start-2 lg:col-start-4">
+                <span class="text-sm text-text-secondary">
+                  ${i18n.getMessage('Sort by name')}
+                </span>
+                <select
+                  class="product-control aiux-select"
+                  .value=${this._productSort}
+                  @change=${this._handleProductSortChange}
+                >
+                  <option value="name-asc">
+                    ${i18n.getMessage('Name (A to Z)')}
+                  </option>
+                  <option value="name-desc">
+                    ${i18n.getMessage('Name (Z to A)')}
+                  </option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="aiux-card contract-panel bg-base-100 shadow-sm"
+          aria-labelledby="products-heading"
+        >
+          <div class="aiux-card-body min-w-0 p-4 sm:p-5">
+            <div class="mb-4 flex flex-wrap items-baseline gap-3">
+              <h2
+                id="products-heading"
+                class="aiux-card-title text-lg font-semibold text-text-primary"
+              >
+                ${i18n.getMessage('All Products')}
+              </h2>
+              <p class="text-sm text-text-secondary" role="status" aria-live="polite">
+                ${productCount}
+              </p>
+            </div>
+
+            ${products.length
+              ? html`
+                  <ul class="space-y-3">
+                    ${products.map(
+                      product => html`
+                        <li>
+                          <article class="rounded-lg border border-base-300 p-4">
+                            <h3 class="break-words text-lg font-semibold text-text-primary">
+                              ${product.name}
+                            </h3>
+                            <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                              <div class="min-w-0">
+                                <dt class="text-sm text-text-secondary">
+                                  ${i18n.getMessage('Product code')}
+                                </dt>
+                                <dd class="break-words font-medium text-text-primary">
+                                  ${product.code}
+                                </dd>
+                              </div>
+                              <div class="min-w-0">
+                                <dt class="text-sm text-text-secondary">
+                                  ${i18n.getMessage('Pricing group')}
+                                </dt>
+                                <dd class="break-words font-medium text-text-primary">
+                                  ${product.pricingGroup}
+                                </dd>
+                              </div>
+                              <div class="min-w-0">
+                                <dt class="text-sm text-text-secondary">
+                                  ${i18n.getMessage('Meter type')}
+                                </dt>
+                                <dd class="break-words font-medium text-text-primary">
+                                  ${product.meterType}
+                                </dd>
+                              </div>
+                              <div class="min-w-0">
+                                <dt class="text-sm text-text-secondary">
+                                  ${i18n.getMessage('Unit price (month)')}
+                                </dt>
+                                <dd class="break-words font-medium text-text-primary">
+                                  ${formatters.productMoney.format(product.unitPrice)}
+                                </dd>
+                              </div>
+                            </dl>
+                          </article>
+                        </li>
+                      `
+                    )}
+                  </ul>
+                `
+              : html`
+                  <div role="status">
+                    <aiux-empty-state-content
+                      icon="search-outline"
+                      .headingText=${i18n.getMessage('No products found')}
+                      .bodyText=${i18n.getMessage(
+                        'Try changing your search or filters.'
+                      )}
+                    ></aiux-empty-state-content>
+                  </div>
+                `}
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  _renderHistory() {
+    return html`
+      <div class="mx-auto w-full max-w-7xl">
+        <section
+          class="aiux-card contract-panel bg-base-100 shadow-sm"
+          aria-labelledby="history-details-heading"
+        >
+          <div class="aiux-card-body p-4 sm:p-6">
+            <h2
+              id="history-details-heading"
+              class="aiux-card-title text-xl font-semibold text-text-primary"
+            >
+              ${i18n.getMessage('Contract Details')}
+            </h2>
+            <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 text-base sm:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)]">
+              <dt class="text-text-secondary">
+                ${i18n.getMessage('Contract #')}
+              </dt>
+              <dd class="break-words font-medium text-text-primary">
+                ${CONTRACT.number}
+              </dd>
+              <dt class="text-text-secondary">
+                ${i18n.getMessage('Account')}
+              </dt>
+              <dd class="break-words font-medium text-text-primary">
+                ${CONTRACT.accountName}
+              </dd>
+            </dl>
           </div>
         </section>
       </div>
@@ -654,18 +918,25 @@ export default class ContractsPage extends AIUXElement {
           size="lg"
           variant="bordered"
           tablist-label=${i18n.getMessage('Contract sections')}
-          default-active-tab="overview"
+          .activeTab=${this._activeContractTab}
           .tabs=${[
             {
               id: 'overview',
               label: i18n.getMessage('Overview')
             },
-            {id: 'products', label: i18n.getMessage('Products'), disabled: true},
-            {id: 'history', label: i18n.getMessage('History'), disabled: true},
+            {id: 'products', label: i18n.getMessage('Products')},
+            {id: 'history', label: i18n.getMessage('History')},
             {id: 'reports', label: i18n.getMessage('Reports'), disabled: true}
           ]}
+          @aiux-tab-group:tab-change=${this._handleContractTabChange}
         ></aiux-tab-group>
-        ${this._renderOverview(formatters, periodLabel)}
+        ${this._activeContractTab === 'overview'
+          ? this._renderOverview(formatters, periodLabel)
+          : this._activeContractTab === 'products'
+            ? this._renderProducts(formatters)
+            : this._activeContractTab === 'history'
+              ? this._renderHistory()
+              : nothing}
       </div>
     `;
   }

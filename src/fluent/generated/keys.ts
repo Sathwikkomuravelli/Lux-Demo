@@ -9,6 +9,14 @@ declare global {
                         table: 'sys_aix_color_swatch'
                         id: '4f55bd1201ca0fcd6ae2f8146acd5678'
                     }
+                    'aiux-dependency|mock-contract-data.js': {
+                        table: 'sys_aix_dependency'
+                        id: '834322cd0b929c546b2b16a652ceba81'
+                    }
+                    'aiux-experience-page-rel|x-2355733-demo-app-demo-app-accounts-page': {
+                        table: 'sys_aix_experience_page_rel'
+                        id: 'ff3e1ad906c42133c63096c9df185252'
+                    }
                     'aiux-experience-page-rel|x-2355733-demo-app-demo-app-contracts-page': {
                         table: 'sys_aix_experience_page_rel'
                         id: 'e837b6d14b8c778b85bddadcdae9e289'
@@ -41,6 +49,18 @@ declare global {
                         table: 'sys_aix_widget'
                         id: '69fe9efaf11b5e691254651b82c6e027'
                     }
+                    'aiux-m2m-widget-dep|x-2355733-demo-app-demo-app-accounts-page|mock-contract-data.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: '8f550b39c16440b24a92715080990129'
+                    }
+                    'aiux-m2m-widget-dep|x-2355733-demo-app-demo-app-contracts-page|mock-contract-data.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'a90ff581caa2531ae54aada5440a62ca'
+                    }
+                    'aiux-page-widget|x-2355733-demo-app-demo-app-accounts-page': {
+                        table: 'sys_aix_widget'
+                        id: 'd7be7b6508e639c8aaf118474d20dda4'
+                    }
                     'aiux-page-widget|x-2355733-demo-app-demo-app-contracts-page': {
                         table: 'sys_aix_widget'
                         id: '1734b7a1df6ca729880c845657f75562'
@@ -52,6 +72,10 @@ declare global {
                     'aiux-page-widget|x-2355733-demo-app-demo-app-incidents-page': {
                         table: 'sys_aix_widget'
                         id: 'dfbc6883fd9d2f1753300058dbc3be2a'
+                    }
+                    'aiux-page|x-2355733-demo-app-demo-app-accounts-page': {
+                        table: 'sys_aix_page'
+                        id: '6da44f6bbec96070e571022e773c11b2'
                     }
                     'aiux-page|x-2355733-demo-app-demo-app-contracts-page': {
                         table: 'sys_aix_page'
